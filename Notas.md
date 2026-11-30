@@ -440,3 +440,10 @@ Paso 3: Conecta la lectura del turno (w/b) en tu cargador de FEN.
 Paso 4: Añade el botón de cambio de modo y el indicador de turno en la interfaz.
 
 Paso 5 (Siguiente fase): Una vez que los turnos estén cerrados, ya tendrás el dato clave (turnoActual del rival) para comprobar jaque mate y ahogado justo después de cada cambio de turno.
+
+
+
+
+    Cuando se acabe el tiempo y tengas el modal de coronar que se corone dama automaticamente y te cierre el modal
+Añadir mate y jaque al pgn
+hacer que cuando carges un fen de negras muevan ellas

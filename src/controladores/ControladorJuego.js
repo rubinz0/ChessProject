@@ -35,11 +35,13 @@ export class ControladorJuego {
         this.vistaTablero.colocarPiezasHTML(this.tablero.tableroDigital);
         
         this.tablero.configurarPartida(configuracionPartida);
+        console.log(configuracionPartida)
         if(configuracionPartida.modoPartida && configuracionPartida.tiempo) {
             this.tablero.configurarTiempo(configuracionPartida);
             this.vistaTablero.mostrarTiempo(this.tablero.tiempoRestante["blanco"], this.tablero.tiempoRestante["negro"], this.tablero.turno);
-            this.tablero.iniciarTiempo();
-        }
+            this.iniciarTiempo();
+        }else if(configuracionPartida.modoPartida) this.vistaTablero.mostrarTurno(this.tablero.turno);
+
 
     }
 
@@ -135,6 +137,12 @@ export class ControladorJuego {
             //Elimina el jaque en caso de que halla
             this.vistaTablero.limpiarJaque(this.tablero.casillasRey());
 
+            //Captura
+            if(movimientoValido.captura){
+                this.tablero.registrarCaptura(movimientoValido);
+                this.vistaTablero.eliminarPieza(movimientoValido.casillaCaptura);
+            }
+
             //Coronacion
             if (movimientoValido.tipo === "coronacion") {
                 //Bloquea el controlador mientras estamos coronando
@@ -180,11 +188,7 @@ export class ControladorJuego {
                 this.vistaTablero.moverTorreEnroqueDOM(origenTorre, destinoTorre);
             }
 
-            //Captura
-            if(movimientoValido.captura){
-                this.tablero.registrarCaptura(movimientoValido);
-                this.vistaTablero.eliminarPieza(movimientoValido.casillaCaptura);
-            }
+
 
             //Mueve la pieza del Tablero y de la Vista
             this.tablero.moverPieza(this.pieza, casillaDestinoId);
@@ -197,18 +201,17 @@ export class ControladorJuego {
 
             //Si esta en partida cambia el turno
             if (this.tablero.modoPartida) {
-
                 //Sumar incremento
                 if(this.tablero.tiempo){
                     const tiempoIncrementado = this.tablero.sumarIntervaloTiempo(this.pieza.color);
-                    this.vistaTablero.actualizarReloj(this.tablero.turno, tiempoIncrementado, false)
+                    this.vistaTablero.actualizarTiempo(this.tablero.turno, tiempoIncrementado, false)
                 }
 
                 this.cambiarTurno();
                 
                 //Cambiar el reloj activo
                 if(this.tablero.tiempo){
-                    this.vistaTablero.actualizarReloj(this.tablero.turno, this.tablero.tiempoRestante[this.tablero.turno], true);
+                    this.vistaTablero.actualizarTiempo(this.tablero.turno, this.tablero.tiempoRestante[this.tablero.turno], true);
                 }
             }
 
@@ -257,18 +260,20 @@ export class ControladorJuego {
 
     iniciarTiempo() {
         this.intervaloTiempo = setInterval(() => {
-
             const colorActivo = this.tablero.turno;
-            const tiempoRestante = this.tablero.restarTiempo(colorActivo);
+            let tiempoRestante = this.tablero.restarTiempo(colorActivo);
 
-            this.vistaTablero.actualizarReloj(colorActivo, tiempoRestante, true);
-
-            if (tiempoRestante === 0) {
+            if (tiempoRestante <= 0) {
+                tiempoRestante = 0;
                 this.detenerTiempo();
                 this.parado = true;
                 const ganador = colorActivo === "blanco" ? "negro" : "blanco";
                 this.vistaModal.abrirModalFinPartida("¡Tiempo agotado!", ganador);
-            }
+            }            
+            
+            this.vistaTablero.actualizarTiempo(colorActivo, tiempoRestante, true);
+
+
         }, 100);
     }
 

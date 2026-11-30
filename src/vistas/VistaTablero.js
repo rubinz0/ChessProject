@@ -295,26 +295,56 @@ export class VistaTablero {
         }
     }
 
+    mostrarTurno(){
+        //Muestra el rey que indica el turno
+        this.turnoIndicador.classList.remove("oculto");
+    }
+
     //Tiempo
-    mostrarTiempo(){
+    mostrarTiempo(tiempoBlanco, tiempoNegro, turnoInicial){
         //Muestra el reloj con el tiempo
         this.tiempo.classList.remove("oculto");
 
         //Cambiar porque no se generara en partida tendra su propia pagina
         this.turnoIndicador.classList.add("oculto");
 
+        //El turno inicial esta por si activo desde una posicion empezada que no siempre empieza el blanco activado
         this.actualizarTiempo("blanco", tiempoBlanco, turnoInicial === "blanco");
         this.actualizarTiempo("negro", tiempoNegro, turnoInicial === "negro");
     }
 
-    actualizarTiempo(color, tiempo){
-        reloj = color === "blanco" ? document.querySelector("reloj-blanco") : document.querySelector("reloj-negro");
+    actualizarTiempo(color, tiempo, activo){
+        const reloj = color === "blanco" ? document.querySelector(".reloj-blanco") : document.querySelector(".reloj-negro");
         
-        reloj.textContent.formatearTiempo(tiempo);
+        reloj.textContent = this.formatearTiempo(tiempo);
 
         reloj.classList.remove("reloj-activo", "reloj-poco-tiempo", "reloj-critico");
         
+        //Guarda la clase que le toca dependiendo del tiempo que quede
+        let claseNueva = null;
 
+        //Si actualizas el tiempo en tu turno puede que sea un cambio de "fase" y lo comprueba
+        if (activo) {
+            //Dependiendo del tramo de tiempo asigna una clase
+            if(tiempo <= 0){
+                return
+            }else if (tiempo <= 10){
+                claseNueva = "reloj-critico";
+            }else if (tiempo <= 30){
+                claseNueva = "reloj-poco-tiempo";
+            }else {
+                claseNueva = "reloj-activo";
+            }
+        }
+
+        //Si tienes la clase ya asignada y es tu turno no elimina nada
+        if (claseNueva && reloj.classList.contains(claseNueva)) return;
+
+        //Si no es tu turno o no tienes la clase asignada (acabas de cambiar de "fase")
+        reloj.classList.remove("reloj-activo", "reloj-poco-tiempo", "reloj-critico");
+        
+        //En caso de no ser tu turno la clase es null y no se añade
+        if (claseNueva) reloj.classList.add(claseNueva);
     }
 
     formatearTiempo(tiempo){
@@ -325,7 +355,7 @@ export class VistaTablero {
 
         //Si hay menos de 10 segundos de tiempo añade decimas de segundos
         if (tiempo < 10) {
-            const decimas = Math.floor((segundos % 1) * 10);
+            const decimas = Math.floor((tiempo % 1) * 10);
             return minutos + ":" + segundos + "." + decimas;
         }
         return minutos + ":" + segundos;

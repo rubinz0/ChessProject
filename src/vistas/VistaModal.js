@@ -50,17 +50,21 @@ export class VistaModal {
         const textoGanador = document.querySelector("#modal-ganador");
 
         if (ganador) {
-            textoGanador.textContent = `Ganan las ${ganador}s`;
+            const colorGanador = ganador === "blanco" ? "blancas" : "negras"
+            textoGanador.textContent = `Ganan ${colorGanador}`;
             textoGanador.style.display = "block";
         } else {
             textoGanador.style.display = "none";
         }
 
         this.modalFinPartida.classList.remove("oculto");
+
+        document.querySelector("#btn-ver-tablero").addEventListener("click", () => this.cerrarModalFinPartida());
     }
 
     cerrarModalFinPartida() {
         this.modalFinPartida.classList.add("oculto");
+        this.cerrarModalCoronacion();
     }
 
 }

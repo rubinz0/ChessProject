@@ -116,9 +116,9 @@ body{
 .partida-info {
   margin-left: 60px;
   display: flex;
-  align-items: center;
-  gap: 24px;
-  width: 100%;
+  justify-content: center;
+  /* gap: 24px; */
+  width: 480;
 }
 
 .turno-indicador {
@@ -135,7 +135,7 @@ body{
 }
 
 .tiempo {
-  margin-left: 60px;
+  /* margin-left: 60px; */
   display: flex;
   border: 2px solid #3c3a37;
   border-radius: 6px;
