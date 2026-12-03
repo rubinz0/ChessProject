@@ -447,3 +447,4 @@ Paso 5 (Siguiente fase): Una vez que los turnos estén cerrados, ya tendrás el 
     Cuando se acabe el tiempo y tengas el modal de coronar que se corone dama automaticamente y te cierre el modal _/
 Añadir mate y jaque al pgn
 hacer que cuando carges un fen de negras muevan ellas
+Que el pgn sea el pgn por arrays y sin PGN: que sea pgn = ["e4","e5"] y se concatene con +

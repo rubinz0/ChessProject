@@ -25,7 +25,7 @@ export class Tablero {
 
     historialMovimientos = [];
 
-    pgn = "PGN: ";
+    pgn = [];
 
     modoPartida;
     tiempo;
@@ -174,11 +174,15 @@ export class Tablero {
     }
 
     configurarPartida(configuracionPartida){
+        //Guarda el modo de partida
         this.modoPartida = configuracionPartida.modoPartida;
+
+        //Si el modo es partida guarda si hay tiempo o no
         if(this.modoPartida) this.tiempo = configuracionPartida.tiempo;
     }
 
     configurarTiempo(configuracionPartida){
+        //Guarda las configuraciones de los tiempos
         this.tiempoRestante["blanco"] = configuracionPartida.tiempoBlancas;
         this.tiempoRestante["negro"] = configuracionPartida.tiempoNegras;
 
@@ -186,16 +190,10 @@ export class Tablero {
         this.incrementoTiempo["negro"] = configuracionPartida.incrementoNegras;
     }
     
-    iniciarTiempo(){
-
-    }
-
     //==== Funciones para guardar informacion del tablero ====
 
-    guardarMovimiento(movimientoPermitido) {
-        //Volvemos a calcular movimientos posibles pero desde la casilla que aterriza simulando que en el siguiente turno podriamos comer el rey
-        const colorRival = movimientoPermitido.pieza.color === "blanco" ? "negro" : "blanco";
-        const jaque = this.estaEnJaque(colorRival);
+    guardarMovimiento(movimientoPermitido, jaque) {
+
         
 
         //Si movemos algun rey o torre lo guardamos para saber si podemos enrocar
@@ -246,6 +244,11 @@ export class Tablero {
             if (movimiento.tipo === "coronacion") {
                 casilla += "=" + diccionario[(movimiento.pieza.id.split("-")[1][0]).toUpperCase()];
             }
+
+            //Despues de hacer todo se añade o no el jaque
+            if(movimiento.jaque === true){
+                casilla += "+";
+            }
         }else {
             if (movimiento.tipo === "enroque-corto") {
                 pieza = "0-0";
@@ -253,7 +256,13 @@ export class Tablero {
                 pieza = "0-0-0";
             }
         }
-        this.pgn = this.pgn + pieza + casilla + " + ";
+        this.pgn.push(pieza + casilla);
+    }
+
+    añadirMatePGN(){
+        //Elimina el + del jaque y añade el # del mate
+        this.pgn[this.pgn.length -1] = this.pgn[this.pgn.length -1].slice(0, -1) + "#"; 
+        console.log(this.pgn)
     }
 
     //==== Funciones para leer informacion del tablero ====
@@ -269,8 +278,11 @@ export class Tablero {
     }
 
     estaEnJaque(color){
-        const casillaRey = this.posicionesReyes[color];
-        const casillasAmenazadas = this.calcularCasillasAmenazadas(color);
+        let colorRey = color === "blanco" ? "negro" : "blanco"
+        const casillaRey = this.posicionesReyes[colorRey];
+        const casillasAmenazadas = this.calcularCasillasAmenazadas(colorRey);
+        console.log(casillaRey, casillasAmenazadas)
+        console.log(casillasAmenazadas.includes(casillaRey))
         return casillasAmenazadas.includes(casillaRey);
     }
 
@@ -304,6 +316,17 @@ export class Tablero {
             }
         }
         return false;
+    }
+
+    getPGN(){
+        let pgnFormateado;
+        this.pgn.forEach(movimiento => {
+            pgnFormateado += movimiento + " + "
+        });
+
+        //Eliminamos el ultimo mas
+        pgnFormateado.slice(0, -2);
+        return pgnFormateado;
     }
 
     //==== Reglas y Validacion ====

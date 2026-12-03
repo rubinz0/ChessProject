@@ -195,10 +195,7 @@ export class ControladorJuego {
             this.tablero.moverPieza(this.pieza, casillaDestinoId);
             this.vistaTablero.moverPiezaDOM(this.piezaHTML, casillaDestinoId);
             
-            //Guarda el movimiento y genera el pgn
-            this.tablero.guardarMovimiento(movimientoValido);
-            //Inserta el pgn
-            this.vistaTablero.insertarPGN(this.tablero.pgn);
+
 
             //Si esta en partida cambia el turno
             if (this.tablero.modoPartida) {
@@ -219,14 +216,21 @@ export class ControladorJuego {
             //Comprueba si el rival puede mover despues
             const movimientosLegales = this.tablero.hayMovimientosLegales(movimientoValido.pieza.color);
 
+            //Comprueba si el movimiento deja en jaque al rey rival
+            let jaque = this.tablero.estaEnJaque(this.pieza.color);
+
             //Si es jaque marca el rey
-            if(movimientoValido.jaque){
+            if(jaque){
                 this.vistaTablero.marcarJaque(this.tablero.buscarCasillaRey(movimientoValido.pieza.color));
 
                 //Si ademas no puede mover es mate 
                 if(!movimientosLegales){
                     this.parado = true;
+                    this.tablero.añadirMatePGN();
                     this.vistaModal.abrirModalFinPartida("Mate", movimientoValido.pieza.color);
+                    
+                    //Añade al movimiento que hay mate
+                    movimientoValido.mate = true;
                 }
             }else{
                 //Si no puede mover pero no hay jaques es ahogado
@@ -235,6 +239,10 @@ export class ControladorJuego {
                     this.vistaModal.abrirModalFinPartida("Ahogado");
                 }
             }
+            //Guarda el movimiento y genera el pgn
+            this.tablero.guardarMovimiento(movimientoValido, jaque);
+            //Inserta el pgn
+            this.vistaTablero.insertarPGN(this.tablero.pgn);
         } else {
             //Jugada ilegal
             //Vuelve a colocar la pieza en su casilla de inicio sin cambios
