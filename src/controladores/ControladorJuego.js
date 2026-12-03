@@ -30,19 +30,20 @@ export class ControladorJuego {
 
 
     inicializarPartida(configuracionPartida) {
+        //Carga el tablero
         this.vistaTablero.generarTablero();
         this.tablero.cargarDesdeFEN();
         this.vistaTablero.colocarPiezasHTML(this.tablero.tableroDigital);
         
+        //Guarda la configuracion de la partida (tiempo, modo...)
         this.tablero.configurarPartida(configuracionPartida);
-        console.log(configuracionPartida)
+
+        //Si el modo es partida y hay tiempo guarda la configuración específica y muestra el reloj
         if(configuracionPartida.modoPartida && configuracionPartida.tiempo) {
             this.tablero.configurarTiempo(configuracionPartida);
             this.vistaTablero.mostrarTiempo(this.tablero.tiempoRestante["blanco"], this.tablero.tiempoRestante["negro"], this.tablero.turno);
             this.iniciarTiempo();
         }else if(configuracionPartida.modoPartida) this.vistaTablero.mostrarTurno(this.tablero.turno);
-
-
     }
 
     vincularEventos() {
@@ -215,20 +216,22 @@ export class ControladorJuego {
                 }
             }
 
+            //Comprueba si el rival puede mover despues
             const movimientosLegales = this.tablero.hayMovimientosLegales(movimientoValido.pieza.color);
 
+            //Si es jaque marca el rey
             if(movimientoValido.jaque){
                 this.vistaTablero.marcarJaque(this.tablero.buscarCasillaRey(movimientoValido.pieza.color));
 
+                //Si ademas no puede mover es mate 
                 if(!movimientosLegales){
                     this.parado = true;
-                    console.log("MATE gana: " , movimientoValido.pieza.color);
                     this.vistaModal.abrirModalFinPartida("Mate", movimientoValido.pieza.color);
                 }
             }else{
+                //Si no puede mover pero no hay jaques es ahogado
                 if(!movimientosLegales){
                     this.parado = true;
-                    console.log("Ahogado: ");
                     this.vistaModal.abrirModalFinPartida("Ahogado");
                 }
             }
@@ -259,10 +262,13 @@ export class ControladorJuego {
     //==== Tiempo ====
 
     iniciarTiempo() {
+        //Inicia un intervalo cada 100ms
         this.intervaloTiempo = setInterval(() => {
+            //Va restando el tiempo que pasa al turno activo
             const colorActivo = this.tablero.turno;
             let tiempoRestante = this.tablero.restarTiempo(colorActivo);
 
+            //Si el tiempo es 0 o menor para el tiempo lo fija a cero para evitar negativos y lanza el modal de victoria
             if (tiempoRestante <= 0) {
                 tiempoRestante = 0;
                 this.detenerTiempo();
@@ -271,6 +277,7 @@ export class ControladorJuego {
                 this.vistaModal.abrirModalFinPartida("¡Tiempo agotado!", ganador);
             }            
             
+            //Actualiza el tiempo despues de restarlo cada 100ms
             this.vistaTablero.actualizarTiempo(colorActivo, tiempoRestante, true);
 
 
