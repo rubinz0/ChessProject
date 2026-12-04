@@ -8,10 +8,17 @@ export class ControladorJuego {
     piezaCoronada = null;  
     //Etiqueta <img> del DOM
     piezaHTML = null;    
+    casillaHTML = null;
+
     movimientosActuales = [];
     parado = false;
     agarreX = 0;
     agarreY = 0;
+
+    //Se activa cuando la pieza esta siendo movida o cumple als condiciones (clic izquierdo pulsado)
+    arrastrandoPieza = false;
+    //Se activa cuando has clicado una pieza y has movido lo suficiente para considerar arrastre (hay margen humano)
+    huboArrastre = false;
 
     intervaloTiempo = null;
 
@@ -46,19 +53,51 @@ export class ControladorJuego {
     }
 
     vincularEventos() {
-        this.vistaTablero.tablero.addEventListener("mousedown", (e) => {this.clicarPieza(e)});        
+        this.vistaTablero.tablero.addEventListener("mousedown", (e) => this.controladorClics(e));        
         //La añadimos al documento porque si se añade a pieza y muevo el raton muy rapido la puede perder
         document.addEventListener("mousemove", (e) => this.moverPieza(e));
-        document.addEventListener("mouseup", (e) => this.soltarClick(e));
+        document.addEventListener("mouseup", (e) => this.soltarClic(e));
         this.vistaTablero.vincularListeners(() => {
             this.cambiarModo();
+        });
+
+        //Previene de abrir el menu de click derecho mientras mueves
+        document.addEventListener("contextmenu", (e) => {
+            if (this.piezaHTML) {
+                e.preventDefault();
+            }
         });
     }
 
     
     //==== Clicar, mover, arrastrar, soltar ====
 
+    controladorClics(evento){
+        //Si la partida esta parada (coronacion) no te deja clicar en el tablero
+        if(this.parado) return;
+
+        //Clic izquierdo
+        if(evento.button === 0){
+            evento.preventDefault();
+
+            this.piezaHTML = evento.target.closest(".pieza");
+            this.casillaHTML = evento.target.closest(".casilla");
+        }
+
+        //Clic derecho
+        if (evento.button === 2) {
+            //CLIC DERECHO
+            return;
+        }
+
+    }
+
+
     clicarPieza(evento){
+        //Si haces click con alguna parte del raton que no sea el clic izquierdo retorna
+        if (evento.button !== 0) return;
+
+        //Si la partida esta parada (coronacion) no te deja clicar pieza
         if (this.parado) return;
 
         evento.preventDefault();
@@ -81,9 +120,6 @@ export class ControladorJuego {
         this.agarreX = evento.clientX - rect.left;
         this.agarreY = evento.clientY - rect.top;
 
-        //La vista asigna los estilos a la pieza para el arrastre (cambia la posicion y "levanta" la pieza en el eje y)
-        this.vistaTablero.prepararArrastre(this.piezaHTML, rect.left, rect.top);
-
         //Procesa toda la logica de los movimientos legales
         this.movimientosActuales = this.tablero.obtenerMovimientosLegales(this.pieza);
         
@@ -92,18 +128,45 @@ export class ControladorJuego {
     }
 
     moverPieza(evento) {
+        //Cancela el arrastre si no hay una pieza seleccionada
         if (!this.piezaHTML) return;
         //Cancela el arrastre si estas coronando
         if(this.parado) return;
 
-        const x = evento.clientX - this.agarreX;
-        const y = evento.clientY - this.agarreY;
+        if(this.arrastrandoPieza){
+            //Comprueba si el clic izquierdo esta pulsado (el buttons funciona porque no acaba de pulsar button comprueba que esta pulsado por eso el 1 ya que si pulsas clic derecho seria 0 + 1)
+            if((evento.buttons & 1) === 0){
+                this.arrastrandoPieza = false;
+                this.cancelarArrastre(this.piezaHTML);
+                return
+            }
+        }
+        
+        //Calcula el margen entre que clicas y mueves (margen humano)
+        const dx = Math.abs(evento.clientX - this.inicioX);
+        const dy = Math.abs(evento.clientY - this.inicioY);
+        //Si supera los 5 piexeles lo marca como arrastre
+        if (dx > 4 || dy > 4) {
+            this.huboArrastre = true;
+        }
 
-        //Pasa los datos a la vista para que arrastre la pieza
-        this.vistaTablero.actualizarPosicionArrastre(this.piezaHTML, x, y);
+        //Si hubo arrastre mueve la pieza
+        if(this.huboArrastre){
+            const x = evento.clientX - this.agarreX;
+            const y = evento.clientY - this.agarreY;
+
+            //La vista asigna los estilos a la pieza para el arrastre (cambia la posicion y "levanta" la pieza en el eje y)
+            this.vistaTablero.prepararArrastre(this.piezaHTML, x, y);
+            //Pasa los datos a la vista para que arrastre la pieza
+            this.vistaTablero.actualizarPosicionArrastre(this.piezaHTML, x, y);
+        }
+        
     }
 
-    async soltarClick(evento){
+    async soltarClic(evento){
+        //Si haces clic con alguna parte del raton que no sea el click izquierdo retorna
+        if (evento.button !== 0) return;
+
         //Si no hay una pieza agarrada o el juego está bloqueado sale
         if (!this.piezaHTML || this.parado) return;
 
@@ -113,14 +176,7 @@ export class ControladorJuego {
         if(casillaDestinoId != null){
             casillaDestinoId = casillaDestinoId.id;
         }else{
-            //Limpia las casillas iluminadas
-            this.vistaTablero.limpiarCasillasIluminadas();
-            //Vuelve a colocar la pieza en su casilla de inicio sin cambios
-            this.vistaTablero.limpiarEstilosPieza(this.piezaHTML);
-            //Resetea los valores de controlador
-            this.pieza = null;
-            this.piezaHTML = null;
-            this.movimientosActuales = [];
+            this.cancelarArrastre(this.piezaHTML);
             return
         }
 
@@ -303,5 +359,17 @@ export class ControladorJuego {
         }
     }
 
+    //==== Utilidades ====
+
+    cancelarArrastre() {
+        //Limpia las casillas iluminadas
+        this.vistaTablero.limpiarCasillasIluminadas();
+        //Vuelve a colocar la pieza en su casilla de inicio sin cambios
+        this.vistaTablero.limpiarEstilosPieza(this.piezaHTML);
+        //Resetea los valores de controlador
+        this.pieza = null;
+        this.piezaHTML = null;
+        this.movimientosActuales = [];
+    }
 
 }
