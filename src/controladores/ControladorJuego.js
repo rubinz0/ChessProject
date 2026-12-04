@@ -28,7 +28,6 @@ export class ControladorJuego {
 
     //==== Funciones para iniciar el controlador ====
 
-
     inicializarPartida(configuracionPartida) {
         //Carga el tablero
         this.vistaTablero.generarTablero();
@@ -226,7 +225,7 @@ export class ControladorJuego {
                 //Si ademas no puede mover es mate 
                 if(!movimientosLegales){
                     this.parado = true;
-                    this.tablero.añadirMatePGN();
+
                     this.vistaModal.abrirModalFinPartida("Mate", movimientoValido.pieza.color);
                     
                     //Añade al movimiento que hay mate
@@ -241,8 +240,13 @@ export class ControladorJuego {
             }
             //Guarda el movimiento y genera el pgn
             this.tablero.guardarMovimiento(movimientoValido, jaque);
+            //Cambiar el pgn si es mate #
+            if(movimientoValido.mate) this.tablero.añadirMatePGN();
+
+            //Obtiene el pgn formateado
+            let pgn = this.tablero.getPGN();
             //Inserta el pgn
-            this.vistaTablero.insertarPGN(this.tablero.pgn);
+            this.vistaTablero.insertarPGN(pgn);
         } else {
             //Jugada ilegal
             //Vuelve a colocar la pieza en su casilla de inicio sin cambios

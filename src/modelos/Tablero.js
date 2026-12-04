@@ -4,7 +4,7 @@ import { Caballo } from "./piezas/Caballo.js";
 import { Alfil } from "./piezas/Alfil.js";
 import { Dama } from "./piezas/Dama.js";
 import { Rey } from "./piezas/Rey.js";
-import { generarCoordenadas, letras, numeroColumna, movimientos } from "../utilidades.js";
+import { generarCoordenadas, letras, numeroColumna } from "../utilidades.js";
 
 //Coronar
 //r1bqkbn1/pppp1ppP/2n5/4p3/4P3/5N2/PPPP1PP1/RNBQKB1R w KQq - 0 1
@@ -193,9 +193,6 @@ export class Tablero {
     //==== Funciones para guardar informacion del tablero ====
 
     guardarMovimiento(movimientoPermitido, jaque) {
-
-        
-
         //Si movemos algun rey o torre lo guardamos para saber si podemos enrocar
         if (movimientoPermitido.pieza.id === "blanco-rey-1") this.comprobacionesEnroque["blanco-rey-1"] = true;
         if (movimientoPermitido.pieza.id === "blanco-torre-1") this.comprobacionesEnroque["blanco-torre-1"] = true;
@@ -208,7 +205,7 @@ export class Tablero {
         let movimiento = movimientoPermitido;
         movimiento.jaque = jaque;
         movimiento.fotografiaEnroque = { ...this.comprobacionesEnroque }
-        movimientos.push(movimiento);
+        this.historialMovimientos.push(movimiento);
         this.generarPGN(movimiento);
     }
 
@@ -261,6 +258,7 @@ export class Tablero {
 
     añadirMatePGN(){
         //Elimina el + del jaque y añade el # del mate
+        console.log(this.pgn)
         this.pgn[this.pgn.length -1] = this.pgn[this.pgn.length -1].slice(0, -1) + "#"; 
         console.log(this.pgn)
     }
@@ -281,8 +279,6 @@ export class Tablero {
         let colorRey = color === "blanco" ? "negro" : "blanco"
         const casillaRey = this.posicionesReyes[colorRey];
         const casillasAmenazadas = this.calcularCasillasAmenazadas(colorRey);
-        console.log(casillaRey, casillasAmenazadas)
-        console.log(casillasAmenazadas.includes(casillaRey))
         return casillasAmenazadas.includes(casillaRey);
     }
 
@@ -319,9 +315,9 @@ export class Tablero {
     }
 
     getPGN(){
-        let pgnFormateado;
+        let pgnFormateado = "";
         this.pgn.forEach(movimiento => {
-            pgnFormateado += movimiento + " + "
+            pgnFormateado += movimiento + " + ";
         });
 
         //Eliminamos el ultimo mas
