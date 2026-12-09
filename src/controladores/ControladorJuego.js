@@ -15,7 +15,7 @@ export class ControladorJuego {
     agarreX = 0;
     agarreY = 0;
 
-    //Se activa cuando la pieza esta siendo movida o cumple als condiciones (clic izquierdo pulsado)
+    //Se activa cuando la pieza esta siendo movida o cumple las condiciones (clic izquierdo pulsado)
     arrastrandoPieza = false;
     //Se activa cuando has clicado una pieza y has movido lo suficiente para considerar arrastre (hay margen humano)
     huboArrastre = false;
@@ -82,6 +82,18 @@ export class ControladorJuego {
 
             this.piezaHTML = evento.target.closest(".pieza");
             this.casillaHTML = evento.target.closest(".casilla");
+
+            //Detecta si has clicado una casilla dentro del tablero (bloquea si clicas las coordenadas o algo del borde)
+            if(this.casillaHTML){
+                //Si hay una pieza seleccionada (Ya hubo un primer clic)
+                if(this.pieza)
+                console.log(this.casillaHTML.id)
+
+            }
+            
+            if(this.piezaHTML){
+                this.clicarPieza(evento);
+            }
         }
 
         //Clic derecho
