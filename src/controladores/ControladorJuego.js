@@ -80,19 +80,30 @@ export class ControladorJuego {
         if(evento.button === 0){
             evento.preventDefault();
 
-            this.piezaHTML = evento.target.closest(".pieza");
+            this.piezaHTML = this.piezaHTML ? this.piezaHTML : evento.target.closest(".pieza");
+   
             this.casillaHTML = evento.target.closest(".casilla");
 
-            //Detecta si has clicado una casilla dentro del tablero (bloquea si clicas las coordenadas o algo del borde)
-            if(this.casillaHTML){
-                //Si hay una pieza seleccionada (Ya hubo un primer clic)
-                if(this.pieza)
-                console.log(this.casillaHTML.id)
+            console.log(this.casillaHTML)
 
+            //Si tiene una pieza seleccionada y clica una casilla es que ha clicado en la pieza antes (Esta moviendo a esa casilla)
+            if (this.pieza && this.casillaHTML) {
+                this.soltarPieza(evento);
             }
-            
-            if(this.piezaHTML){
+            //Acaba de clicar en una pieza
+            else if(evento.target.closest(".pieza")){ //Si tiene una pieza seleccionada pero no en una casilla es que acaba de clicar en una pieza
                 this.clicarPieza(evento);
+                
+                //Si no hay movimientos posibles borra la casilla ya que no puedes hacer el segundo clic
+                if(this.movimientosActuales.length === 0){
+                    this.casillaHTML = null;
+                    this.piezaHTML = null;
+                }
+                
+            }
+            else{ //Si ha clicado en el tablero pero en una coordenada o algo del borde
+                this.piezaHTML = null;
+                this.casillaHTML = null;
             }
         }
 
@@ -119,6 +130,7 @@ export class ControladorJuego {
 
         const casillaInicioId = this.piezaHTML.parentElement.id;
         this.pieza = this.tablero.tableroDigital[casillaInicioId];
+        console.log(this.pieza)
 
         //Comprobacion del turno (Si hay partida y no es tu turno lo cancela)
         if(this.tablero.modoPartida && this.pieza.color !== this.tablero.turno) {
@@ -175,9 +187,13 @@ export class ControladorJuego {
         
     }
 
-    async soltarClic(evento){
-        //Si haces clic con alguna parte del raton que no sea el click izquierdo retorna
-        if (evento.button !== 0) return;
+    soltarClic(evento) {
+        
+    }
+
+    async soltarPieza(evento){
+        // //Si haces clic con alguna parte del raton que no sea el click izquierdo retorna
+        // if (evento.button !== 0) return;
 
         //Si no hay una pieza agarrada o el juego está bloqueado sale
         if (!this.piezaHTML || this.parado) return;
@@ -191,7 +207,6 @@ export class ControladorJuego {
             this.cancelarArrastre(this.piezaHTML);
             return
         }
-
         //Comprueba si la casilla seleccionada coincide con una casilla valida (Guardada en movimientosActuales)
         const movimientoValido = this.movimientosActuales.find(
             (mov) => mov.casillaDestino === casillaDestinoId
