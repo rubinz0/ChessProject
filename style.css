@@ -72,6 +72,15 @@ body{
     cursor: grabbing;
 }
 
+.pieza-seleccionada {
+  transform: translateY(-3px) scale(1.05);
+  filter: drop-shadow(0 0 25px rgba(250, 204, 21, 1))
+          drop-shadow(0 0 40px rgba(250, 204, 21, 0.6))
+          drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+  transition: transform 0.10s ease, filter 0.10s ease;
+  z-index: 20;
+}
+
 
 /*Navbar*/
 .navbar{

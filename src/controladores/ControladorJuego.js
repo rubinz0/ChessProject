@@ -53,7 +53,13 @@ export class ControladorJuego {
     }
 
     vincularEventos() {
-        this.vistaTablero.tablero.addEventListener("mousedown", (e) => this.controladorClics(e));        
+        this.vistaTablero.tablero.addEventListener("mousedown", (e) => this.controladorClics(e));      
+        //SE PUEDE QUITAR Si haces clic en TODO el documento teniendo una pieza seleccionada te limpia los estilos
+        document.addEventListener("mousedown", (evento) => {
+            if (this.pieza && !this.vistaTablero.tablero.contains(evento.target)) {
+                this.cancelarArrastre();
+            }
+        });  
         //La añadimos al documento porque si se añade a pieza y muevo el raton muy rapido la puede perder
         document.addEventListener("mousemove", (e) => this.moverPieza(e));
         document.addEventListener("mouseup", (e) => this.soltarClic(e));
@@ -73,37 +79,58 @@ export class ControladorJuego {
     //==== Clicar, mover, arrastrar, soltar ====
 
     controladorClics(evento){
-        //Si la partida esta parada (coronacion) no te deja clicar en el tablero
-        if(this.parado) return;
+
 
         //Clic izquierdo
         if(evento.button === 0){
+            //Si la partida esta parada (coronacion) no te deja clicar ¡¡Piezas!! en el tablero
+            if(this.parado) return;
+
             evento.preventDefault();
 
-            this.piezaHTML = this.piezaHTML ? this.piezaHTML : evento.target.closest(".pieza");
-   
-            this.casillaHTML = evento.target.closest(".casilla");
+            //Casilla sobre la que se ha clicado (Independientemente de si se clica la casilla o su pieza)
+            const casillaClicada = evento.target.closest(".casilla");
+            //Si existe la casilla asigna su id a casillaClicadaId
+            const casillaClicadaId = casillaClicada ? casillaClicada.id : null;
 
-            console.log(this.casillaHTML)
-
-            //Si tiene una pieza seleccionada y clica una casilla es que ha clicado en la pieza antes (Esta moviendo a esa casilla)
-            if (this.pieza && this.casillaHTML) {
-                this.soltarPieza(evento);
-            }
-            //Acaba de clicar en una pieza
-            else if(evento.target.closest(".pieza")){ //Si tiene una pieza seleccionada pero no en una casilla es que acaba de clicar en una pieza
-                this.clicarPieza(evento);
-                
-                //Si no hay movimientos posibles borra la casilla ya que no puedes hacer el segundo clic
-                if(this.movimientosActuales.length === 0){
-                    this.casillaHTML = null;
-                    this.piezaHTML = null;
+            //Si hay una pieza seleccionada y hace un segundo clic en una casilla o pieza (Modo dos clics)
+            if(this.pieza && casillaClicadaId){
+                //Si clicas sobre la misma pieza se deselecciona
+                if (evento.target === this.piezaHTML) {
+                    this.cancelarArrastre(this.piezaHTML);
+                    return;
                 }
-                
+
+
+                //Calcula si alguna casilla de movimientosActuales tiene el id de la casilla destino (Si es legal)
+                const esDestinoValido = this.movimientosActuales.some(
+                    (mov) => mov.casillaDestino === casillaClicadaId
+                );
+
+                //Si clicas sobre una casilla valida desmarca la pieza y la suelta en el destino
+                if (esDestinoValido) {
+                    this.vistaTablero.desmarcarPiezaSeleccionada(this.piezaHTML);
+                    this.soltarPieza(evento, casillaClicadaId);
+                    return;
+                }
             }
-            else{ //Si ha clicado en el tablero pero en una coordenada o algo del borde
-                this.piezaHTML = null;
-                this.casillaHTML = null;
+
+            //==== Movimientos no validos (Ilegales o cambios de pieza + 1ª seleccion) ====
+
+            //Si clicas sobre una pieza (Cambiar de pieza o seleccion desde cero)
+            if (evento.target.classList.contains("pieza")) {
+                //Si clicas en una pieza diferente a la que tenias clicada (Hay que borrar los datos de la anterior) solo si habias clicado una pieza antes
+                if (this.piezaHTML && evento.target !== this.piezaHTML) {
+                    this.cancelarArrastre(this.piezaHTML);
+                }
+                this.piezaHTML = evento.target;
+                this.clicarPieza2(evento);
+                return;
+            }
+
+            //Si el segundo clic lo quieres hacer en una casilla no valida (Si fuese valida hubiese entrado en el primer return)
+            if (this.pieza) {
+                this.cancelarArrastre(this.piezaHTML);
             }
         }
 
@@ -113,6 +140,36 @@ export class ControladorJuego {
             return;
         }
 
+    }
+
+
+    clicarPieza2(evento){
+
+        this.piezaHTML = evento.target;
+
+        const casillaInicioId = this.piezaHTML.parentElement.id;
+        this.pieza = this.tablero.tableroDigital[casillaInicioId];
+
+        //Comprobacion del turno (Si hay partida y no es tu turno lo cancela)
+        if(this.tablero.modoPartida && this.pieza.color !== this.tablero.turno) {
+            this.piezaHTML = null;
+            this.pieza = null;
+            return
+        }
+
+        //Mide distancias con la pieza para agarrarla en el punto exacto (Que no se agarre por el centro siempre)
+        const rect = this.piezaHTML.getBoundingClientRect();
+        this.agarreX = evento.clientX - rect.left;
+        this.agarreY = evento.clientY - rect.top;
+
+        //Procesa toda la logica de los movimientos legales
+        this.movimientosActuales = this.tablero.obtenerMovimientosLegales(this.pieza);
+        
+        //Ilumina las casillas a las que se puede mover
+        this.vistaTablero.iluminarCasillasPermitidas(this.movimientosActuales);
+
+        //Marca la pieza seleccionada
+        this.vistaTablero.marcarPiezaSeleccionada(this.piezaHTML);
     }
 
 
@@ -188,25 +245,30 @@ export class ControladorJuego {
     }
 
     soltarClic(evento) {
-        
+        //Si no hay una pieza agarrada o el juego está bloqueado sale
+        if (!this.piezaHTML || this.parado) return;
     }
 
-    async soltarPieza(evento){
+    //Cuando sueltas la pieza si no le pasas la casilla destino la calcula
+    async soltarPieza(evento, casillaDestinoId = null){
         // //Si haces clic con alguna parte del raton que no sea el click izquierdo retorna
         // if (evento.button !== 0) return;
 
-        //Si no hay una pieza agarrada o el juego está bloqueado sale
-        if (!this.piezaHTML || this.parado) return;
 
-        //Llama a la vista para obtener la casilla donde suelta la pieza
-        let casillaDestinoId = this.vistaTablero.obtenerCasillaDestino(this.piezaHTML, evento);
-        //Comprueba que esa casilla existe si no devuelve la pieza y resetea todo
-        if(casillaDestinoId != null){
-            casillaDestinoId = casillaDestinoId.id;
-        }else{
-            this.cancelarArrastre(this.piezaHTML);
-            return
+
+        //Detecta que la casilla destino es null (no se la has pasado)
+        if (!casillaDestinoId) {
+            //Calcula la casilla destino
+            const DivCasilla = this.vistaTablero.obtenerCasillaDestino(this.piezaHTML, evento);
+            //Si no existe el div es que soltaste fuera de tablero
+            if (!DivCasilla) {
+                this.cancelarArrastre(this.piezaHTML);
+                return;
+            }
+            //Si soltaste dentro guarda el id
+            casillaDestinoId = DivCasilla.id;
         }
+
         //Comprueba si la casilla seleccionada coincide con una casilla valida (Guardada en movimientosActuales)
         const movimientoValido = this.movimientosActuales.find(
             (mov) => mov.casillaDestino === casillaDestinoId
@@ -389,6 +451,8 @@ export class ControladorJuego {
     //==== Utilidades ====
 
     cancelarArrastre() {
+        //Si has hecho un clic y vuelves a hacer otro desmarca la pieza
+        this.vistaTablero.desmarcarPiezaSeleccionada(this.piezaHTML);
         //Limpia las casillas iluminadas
         this.vistaTablero.limpiarCasillasIluminadas();
         //Vuelve a colocar la pieza en su casilla de inicio sin cambios

@@ -138,7 +138,7 @@ export class VistaTablero {
             for(let j = 0; j < movimientosPermitidos.length; j++){
                 if(this.casillasHTML[coordenada].id === movimientosPermitidos[j].casillaDestino){
                     this.casillasHTML[coordenada].classList.add("casillaPermitida");
-                    j = movimientosPermitidos.length; //Cambiar por return ?
+                    j = movimientosPermitidos.length; //Cambiar por return ? para cuando juegue un bot elija de aqui
                 }
             }
         });
@@ -161,7 +161,13 @@ export class VistaTablero {
         this.casillasHTML[casillas["negro"]].classList.remove("casillaJaque");
     }
 
+    marcarPiezaSeleccionada(piezaHTML){
+        piezaHTML.classList.add("pieza-seleccionada");
+    }
 
+    desmarcarPiezaSeleccionada(piezaHtml){
+        piezaHtml.classList.remove("pieza-seleccionada");
+    }
 
     //==== Manipular piezas ====
 
