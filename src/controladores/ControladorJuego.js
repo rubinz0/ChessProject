@@ -124,7 +124,7 @@ export class ControladorJuego {
                     this.cancelarArrastre(this.piezaHTML);
                 }
                 this.piezaHTML = evento.target;
-                this.clicarPieza2(evento);
+                this.clicarPieza(evento);
                 return;
             }
 
@@ -143,7 +143,7 @@ export class ControladorJuego {
     }
 
 
-    clicarPieza2(evento){
+    clicarPieza(evento){
 
         this.piezaHTML = evento.target;
 
@@ -156,6 +156,11 @@ export class ControladorJuego {
             this.pieza = null;
             return
         }
+
+        this.arrastrandoPieza = true;
+        this.huboArrastre = false;
+        this.inicioX = evento.clientX;
+        this.inicioY = evento.clientY;
 
         //Mide distancias con la pieza para agarrarla en el punto exacto (Que no se agarre por el centro siempre)
         const rect = this.piezaHTML.getBoundingClientRect();
@@ -173,62 +178,32 @@ export class ControladorJuego {
     }
 
 
-    clicarPieza(evento){
-        //Si haces click con alguna parte del raton que no sea el clic izquierdo retorna
-        if (evento.button !== 0) return;
-
-        //Si la partida esta parada (coronacion) no te deja clicar pieza
-        if (this.parado) return;
-
-        evento.preventDefault();
-
-        this.piezaHTML = evento.target.closest(".pieza");
-        if (!this.piezaHTML) return;
-
-        const casillaInicioId = this.piezaHTML.parentElement.id;
-        this.pieza = this.tablero.tableroDigital[casillaInicioId];
-        console.log(this.pieza)
-
-        //Comprobacion del turno (Si hay partida y no es tu turno lo cancela)
-        if(this.tablero.modoPartida && this.pieza.color !== this.tablero.turno) {
-            this.piezaHTML = null;
-            this.pieza = null;
-            return
-        }
-
-        //Mide distancias con la pieza para agarrarla en el punto exacto (Que no se agarre por el centro siempre)
-        const rect = this.piezaHTML.getBoundingClientRect();
-        this.agarreX = evento.clientX - rect.left;
-        this.agarreY = evento.clientY - rect.top;
-
-        //Procesa toda la logica de los movimientos legales
-        this.movimientosActuales = this.tablero.obtenerMovimientosLegales(this.pieza);
-        
-        //Ilumina las casillas a las que se puede mover
-        this.vistaTablero.iluminarCasillasPermitidas(this.movimientosActuales);
-    }
-
     moverPieza(evento) {
         //Cancela el arrastre si no hay una pieza seleccionada
         if (!this.piezaHTML) return;
         //Cancela el arrastre si estas coronando
         if(this.parado) return;
-
-        if(this.arrastrandoPieza){
+        //Cancela si no se esta arrastrando la pieza (Si se ha soltado el clic)
+        if(!this.arrastrandoPieza) return
+        
             //Comprueba si el clic izquierdo esta pulsado (el buttons funciona porque no acaba de pulsar button comprueba que esta pulsado por eso el 1 ya que si pulsas clic derecho seria 0 + 1)
             if((evento.buttons & 1) === 0){
                 this.arrastrandoPieza = false;
                 this.cancelarArrastre(this.piezaHTML);
                 return
             }
-        }
+        
         
         //Calcula el margen entre que clicas y mueves (margen humano)
         const dx = Math.abs(evento.clientX - this.inicioX);
         const dy = Math.abs(evento.clientY - this.inicioY);
         //Si supera los 5 piexeles lo marca como arrastre
-        if (dx > 4 || dy > 4) {
+        if ((dx > 4 || dy > 4) && !this.huboArrastre) {
             this.huboArrastre = true;
+            const x = evento.clientX - this.agarreX;
+            const y = evento.clientY - this.agarreY;
+            //La vista asigna los estilos a la pieza para el arrastre (cambia la posicion y "levanta" la pieza en el eje y)
+            this.vistaTablero.prepararArrastre(this.piezaHTML, x, y);
         }
 
         //Si hubo arrastre mueve la pieza
@@ -236,17 +211,24 @@ export class ControladorJuego {
             const x = evento.clientX - this.agarreX;
             const y = evento.clientY - this.agarreY;
 
-            //La vista asigna los estilos a la pieza para el arrastre (cambia la posicion y "levanta" la pieza en el eje y)
-            this.vistaTablero.prepararArrastre(this.piezaHTML, x, y);
+
             //Pasa los datos a la vista para que arrastre la pieza
             this.vistaTablero.actualizarPosicionArrastre(this.piezaHTML, x, y);
         }
         
     }
 
-    soltarClic(evento) {
+    async soltarClic(evento) {
         //Si no hay una pieza agarrada o el juego está bloqueado sale
         if (!this.piezaHTML || this.parado) return;
+
+        this.arrastrandoPieza = false;
+        //Si no hubo arrastre es porque lo selecciono (doble clic)
+        if(!this.huboArrastre) return;
+        this.huboArrastre = false;
+        this.vistaTablero.desmarcarPiezaSeleccionada(this.piezaHTML);
+        this.vistaTablero.limpiarEstilosPieza(this.piezaHTML);
+        await this.soltarPieza(evento);
     }
 
     //Cuando sueltas la pieza si no le pasas la casilla destino la calcula
