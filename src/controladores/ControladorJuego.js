@@ -199,6 +199,7 @@ export class ControladorJuego {
         const dy = Math.abs(evento.clientY - this.inicioY);
         //Si supera los 5 piexeles lo marca como arrastre
         if ((dx > 4 || dy > 4) && !this.huboArrastre) {
+            this.vistaTablero.desmarcarPiezaSeleccionada(this.piezaHTML);
             this.huboArrastre = true;
             const x = evento.clientX - this.agarreX;
             const y = evento.clientY - this.agarreY;

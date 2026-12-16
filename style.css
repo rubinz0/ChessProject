@@ -72,13 +72,14 @@ body{
     cursor: grabbing;
 }
 
-.pieza-seleccionada {
-  transform: translateY(-3px) scale(1.05);
-  filter: drop-shadow(0 0 25px rgba(250, 204, 21, 1))
-          drop-shadow(0 0 40px rgba(250, 204, 21, 0.6))
-          drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
-  transition: transform 0.10s ease, filter 0.10s ease;
-  z-index: 20;
+.pieza.pieza-seleccionada {
+    transform: translateY(-4px) scale(1.08);
+    filter:
+        drop-shadow(0 0 2px rgba(28, 25, 23, 0.95))
+        drop-shadow(0 0 6px rgba(245, 158, 11, 0.95))
+        drop-shadow(0 6px 10px rgba(217, 119, 6, 0.7));
+    transition: transform 0.10s ease, filter 0.10s ease;
+    z-index: 20;
 }
 
 
