@@ -28,6 +28,7 @@ export class Tablero {
     pgn = [];
 
     modoPartida;
+    modoBot = false;
     tiempo;
     tiempoRestante = {
         //blanco: 300,
@@ -39,6 +40,7 @@ export class Tablero {
     };
     
     turno = "blanco";
+    turnoBot = false;
 
     //Aqui se cuentan cuantas piezas hay de cada tipo, para su id
     contadorPiezas = {
@@ -188,6 +190,10 @@ export class Tablero {
 
         this.incrementoTiempo["blanco"] = configuracionPartida.incrementoBlancas;
         this.incrementoTiempo["negro"] = configuracionPartida.incrementoNegras;
+    }
+
+    configurarBot(configuracionPartida){
+        this.modoBot = configuracionPartida.bot;
     }
     
     //==== Funciones para guardar informacion del tablero ====

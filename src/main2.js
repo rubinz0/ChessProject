@@ -19,11 +19,23 @@ const vistaModal = new VistaModal();
 const partida = document.querySelector("#partida");
 const partidaTiempo = document.querySelector("#partida-tiempo");
 const editor = document.querySelector("#editor");
+const bot = document.querySelector("#bot");
+
 
 partida.addEventListener("click", function(){
     const configuracionPartida = {
         modoPartida: true,
-        tiempo: false
+        tiempo: false,
+        bot: false
+    }
+    const controlador = new ControladorJuego(tablero, vistaTablero, vistaModal, configuracionPartida);
+});
+
+bot.addEventListener("click", function(){
+    const configuracionPartida = {
+        modoPartida: true,
+        tiempo: false,
+        bot: true
     }
     const controlador = new ControladorJuego(tablero, vistaTablero, vistaModal, configuracionPartida);
 });
@@ -46,4 +58,6 @@ editor.addEventListener("click", function(){
     }
     const controlador = new ControladorJuego(tablero, vistaTablero, vistaModal, configuracionPartida);
 });
+
+
 // const controlador = new ControladorJuego(tablero, vistaTablero, vistaModal, configuracionPartida);

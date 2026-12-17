@@ -1,6 +1,8 @@
 import { Tablero } from "../modelos/Tablero.js";
 import { VistaModal } from "../vistas/VistaModal.js";
 import { VistaTablero } from "../vistas/VistaTablero.js";
+import { Bot } from "../modelos/Bot.js";
+
 
 export class ControladorJuego {
     //Instancia de la pieza
@@ -21,6 +23,9 @@ export class ControladorJuego {
     huboArrastre = false;
 
     intervaloTiempo = null;
+
+    //Instancia 
+    bot;
 
     constructor(tablero, vistaTablero, vistaModal, configuracionPartida) {
         //Modelos y Vistas
@@ -49,7 +54,11 @@ export class ControladorJuego {
             this.tablero.configurarTiempo(configuracionPartida);
             this.vistaTablero.mostrarTiempo(this.tablero.tiempoRestante["blanco"], this.tablero.tiempoRestante["negro"], this.tablero.turno);
             this.iniciarTiempo();
-        }else if(configuracionPartida.modoPartida) this.vistaTablero.mostrarTurno(this.tablero.turno);
+        }else if(configuracionPartida.modoPartida) {
+            this.tablero.configurarBot(configuracionPartida);
+            if(configuracionPartida.bot) this.bot = new Bot();
+            this.vistaTablero.mostrarTurno(this.tablero.turno);
+        }
     }
 
     vincularEventos() {
@@ -85,6 +94,8 @@ export class ControladorJuego {
         if(evento.button === 0){
             //Si la partida esta parada (coronacion) no te deja clicar ¡¡Piezas!! en el tablero
             if(this.parado) return;
+            //Si el bot esta "pensando" o moviendo se bloquea al usuario
+            if(turnoBot) return;
 
             evento.preventDefault();
 
@@ -375,6 +386,12 @@ export class ControladorJuego {
             let pgn = this.tablero.getPGN();
             //Inserta el pgn
             this.vistaTablero.insertarPGN(pgn);
+
+            //Si la partida es contra un bot
+            if(this.tablero.modoBot && !this.tablero.turnoBot){
+                this.tablero.turnoBot = true;
+                setTimeout(500);
+            }
         } else {
             //Jugada ilegal
             //Vuelve a colocar la pieza en su casilla de inicio sin cambios
