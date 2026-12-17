@@ -21,7 +21,7 @@ export class ControladorJuego {
     arrastrandoPieza = false;
     //Se activa cuando has clicado una pieza y has movido lo suficiente para considerar arrastre (hay margen humano)
     huboArrastre = false;
-
+    //Sirve para detectar cuando el intervalo esta activado o desactivado
     intervaloTiempo = null;
 
     //Instancia 
@@ -63,7 +63,7 @@ export class ControladorJuego {
 
     vincularEventos() {
         this.vistaTablero.tablero.addEventListener("mousedown", (e) => this.controladorClics(e));      
-        //SE PUEDE QUITAR Si haces clic en TODO el documento teniendo una pieza seleccionada te limpia los estilos
+        //SE PUEDE QUITAR, Si haces clic en TODO el documento teniendo una pieza seleccionada te limpia los estilos
         document.addEventListener("mousedown", (evento) => {
             if (this.pieza && !this.vistaTablero.tablero.contains(evento.target)) {
                 this.cancelarArrastre();
@@ -88,8 +88,6 @@ export class ControladorJuego {
     //==== Clicar, mover, arrastrar, soltar ====
 
     controladorClics(evento){
-
-
         //Clic izquierdo
         if(evento.button === 0){
             //Si la partida esta parada (coronacion) no te deja clicar ¡¡Piezas!! en el tablero
@@ -112,7 +110,6 @@ export class ControladorJuego {
                     return;
                 }
 
-
                 //Calcula si alguna casilla de movimientosActuales tiene el id de la casilla destino (Si es legal)
                 const esDestinoValido = this.movimientosActuales.some(
                     (mov) => mov.casillaDestino === casillaClicadaId
@@ -134,7 +131,6 @@ export class ControladorJuego {
                 if (this.piezaHTML && evento.target !== this.piezaHTML) {
                     this.cancelarArrastre(this.piezaHTML);
                 }
-                this.piezaHTML = evento.target;
                 this.clicarPieza(evento);
                 return;
             }
@@ -155,9 +151,10 @@ export class ControladorJuego {
 
 
     clicarPieza(evento){
-
+        //Asigna el elemento html de la pieza
         this.piezaHTML = evento.target;
 
+        //Obtiene el id de la casilla (Se puede quitar y pasar a la función el id de ates??)
         const casillaInicioId = this.piezaHTML.parentElement.id;
         this.pieza = this.tablero.tableroDigital[casillaInicioId];
 
@@ -168,6 +165,7 @@ export class ControladorJuego {
             return
         }
 
+        //Pone el valor incicial de la variable que se usan luego
         this.arrastrandoPieza = true;
         this.huboArrastre = false;
         this.inicioX = evento.clientX;
@@ -197,12 +195,12 @@ export class ControladorJuego {
         //Cancela si no se esta arrastrando la pieza (Si se ha soltado el clic)
         if(!this.arrastrandoPieza) return
         
-            //Comprueba si el clic izquierdo esta pulsado (el buttons funciona porque no acaba de pulsar button comprueba que esta pulsado por eso el 1 ya que si pulsas clic derecho seria 0 + 1)
-            if((evento.buttons & 1) === 0){
-                this.arrastrandoPieza = false;
-                this.cancelarArrastre(this.piezaHTML);
-                return
-            }
+        //Comprueba si el clic izquierdo esta pulsado (el buttons funciona porque no acaba de pulsar button comprueba que esta pulsado por eso el 1 ya que si pulsas clic derecho seria 0 + 1)
+        if ((evento.buttons & 1) === 0) {
+            this.arrastrandoPieza = false;
+            this.cancelarArrastre(this.piezaHTML);
+            return
+        }
         
         
         //Calcula el margen entre que clicas y mueves (margen humano)
@@ -223,7 +221,6 @@ export class ControladorJuego {
             const x = evento.clientX - this.agarreX;
             const y = evento.clientY - this.agarreY;
 
-
             //Pasa los datos a la vista para que arrastre la pieza
             this.vistaTablero.actualizarPosicionArrastre(this.piezaHTML, x, y);
         }
@@ -243,24 +240,19 @@ export class ControladorJuego {
         await this.soltarPieza(evento);
     }
 
-    //Cuando sueltas la pieza si no le pasas la casilla destino la calcula
+    //Cuando sueltas la pieza si no le pasas la casilla destino la calcula (Modo arrastre)
     async soltarPieza(evento, casillaDestinoId = null){
-        // //Si haces clic con alguna parte del raton que no sea el click izquierdo retorna
-        // if (evento.button !== 0) return;
-
-
-
         //Detecta que la casilla destino es null (no se la has pasado)
         if (!casillaDestinoId) {
             //Calcula la casilla destino
-            const DivCasilla = this.vistaTablero.obtenerCasillaDestino(this.piezaHTML, evento);
+            const divCasilla = this.vistaTablero.obtenerCasillaDestino(this.piezaHTML, evento);
             //Si no existe el div es que soltaste fuera de tablero
-            if (!DivCasilla) {
+            if (!divCasilla) {
                 this.cancelarArrastre(this.piezaHTML);
                 return;
             }
             //Si soltaste dentro guarda el id
-            casillaDestinoId = DivCasilla.id;
+            casillaDestinoId = divCasilla.id;
         }
 
         //Comprueba si la casilla seleccionada coincide con una casilla valida (Guardada en movimientosActuales)
